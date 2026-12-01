@@ -1,0 +1,23 @@
+晾图 · SnapLine
+===============
+
+本项目是一个独立的 macOS 实现，交互构思参考：
+
+  Tendedero — https://github.com/alejandrobujan/tendedero
+  作者 Alejandro Buján，MIT 许可，Copyright (c) 2026 Alejandro Buján
+
+  其 Windows 移植版 PicRope（中文名「图绳」）— https://github.com/Renly1994/PicRope
+
+上游 LICENSE 写明：MIT 仅覆盖源代码，不授予名称与图标的使用权；修改或再分发的
+版本必须使用不同的名称与不同的图标，并不得暗示与原项目有关联或获得其作者背书。
+
+因此本项目：
+
+  · 使用独立名称「晾图 / SnapLine」与独立绘制的图标，不使用 Tendedero、PicRope
+    或「图绳」作为产品名，也未使用其图标素材；
+  · 代码为从零重写的 Swift + AppKit 实现，没有复制上游的 C#/WPF 源码，也没有
+    打包其资源文件；
+  · 与本项目相关的源码以 MIT 许可发布（见 LICENSE）。
+
+本项目不代表 Tendedero 或 PicRope，也未获得其作者背书。再次分发时请继续使用
+不同的名称与图标，并保留本文件。

@@ -1,0 +1,9 @@
+# 构建产物
+*.app/
+晾图.app/
+
+# 系统与编辑器杂物
+.DS_Store
+*.swp
+*.xcuserstate
+build/
