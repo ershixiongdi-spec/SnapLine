@@ -19,15 +19,23 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.6</string>
+	<string>1.2.7</string>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>晾图需要读取桌面文件夹，才能自动把 Mac 截图挂到绳子上</string>
+	<string>晾图需要读取桌面文件夹，才能自动把 Mac 截图、复制出来的图挂到绳子上</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>晾图需要读取下载文件夹，才能自动把下载的图片挂到绳子上</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>晾图需要读取文稿文件夹，才能自动把这里新增的图片挂到绳子上</string>
+	<key>NSPicturesFolderUsageDescription</key>
+	<string>晾图需要读取图片文件夹，才能自动把这里新增的图片挂到绳子上</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>晾图需要读取你选定的其他文件夹（含外接磁盘），才能自动把这里新增的图片挂到绳子上</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

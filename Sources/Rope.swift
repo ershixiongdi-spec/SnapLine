@@ -446,7 +446,7 @@ final class RopeCardView: NSView, NSDraggingSource {
         container.layer?.shadowRadius = 5
         container.layer?.shadowOffset = CGSize(width: 0, height: -1)
 
-        let label = NSTextField(labelWithString: "✓ 已复制")
+        let label = NSTextField(labelWithString: "✓ 已拷贝")
         label.font = .systemFont(ofSize: 11, weight: .semibold)
         label.textColor = NSColor(hex: 0x20408E)
         label.alignment = .center

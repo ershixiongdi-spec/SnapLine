@@ -679,7 +679,7 @@ final class EditorWindowController: NSObject {
         footer.addSubview(info)
         titleLabel = info
 
-        let copy = NSButton(title: "复制", target: self, action: #selector(copyAction))
+        let copy = NSButton(title: "拷贝", target: self, action: #selector(copyAction))
         copy.bezelStyle = .rounded
         copy.keyEquivalent = ""
         copy.frame = NSRect(x: 900 - 330, y: 8, width: 90, height: 28)
@@ -766,7 +766,7 @@ final class EditorWindowController: NSObject {
         AppActions.shared.clipboard?.withPause {
             Store.copyToPasteboard(img)
         }
-        Toast.shared.show("已复制编辑结果")
+        Toast.shared.show("已拷贝编辑结果")
     }
 
     @objc private func saveAction() {

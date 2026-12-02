@@ -27,7 +27,9 @@ final class Store {
     let root: URL
     let imagesDir: URL
     private var itemsInternal: [RopeItem] = []
-    private var recentHashes: [String] = []
+    /// 最近收过的图（hash + 时间）。只挡 3 秒内的重复（同一张图被剪贴板和文件夹两条通道同时收到），
+    /// 超过 3 秒再拷同一张就照常上绳，不会「拷了两次只出现一张」
+    private var recentHashes: [(hash: String, at: Date)] = []
 
     var onChange: (() -> Void)?
 
@@ -78,9 +80,11 @@ final class Store {
     @discardableResult
     func addImageData(_ data: Data) -> RopeItem? {
         let hash = SHA256.hash(data: data).description
-        if recentHashes.contains(hash) { return nil }
-        recentHashes.append(hash)
-        if recentHashes.count > 20 { recentHashes.removeFirst() }
+        let now = Date()
+        recentHashes.removeAll { now.timeIntervalSince($0.at) > 3 }
+        if recentHashes.contains(where: { $0.hash == hash }) { return nil }
+        recentHashes.append((hash, now))
+        if recentHashes.count > 40 { recentHashes.removeFirst() }
 
         let name = "\(UUID().uuidString).png"
         let url = imagesDir.appendingPathComponent(name)
@@ -127,6 +131,39 @@ final class Store {
     func url(for item: RopeItem) -> URL? {
         guard item.kind == .image, let f = item.fileName else { return nil }
         return imagesDir.appendingPathComponent(f)
+    }
+
+    /// 「复制」：另存一份新文件（与 Finder 的「复制」同一个意思：产生新文件，不是写剪贴板）
+    /// 依次试 桌面 → 下载 → 图片，都没有权限时落到应用自己的 exports 目录
+    func duplicate(_ item: RopeItem) -> URL? {
+        guard let src = url(for: item) else { return nil }
+        let fmt = DateFormatter()
+        fmt.dateFormat = "yyyy-MM-dd HH-mm-ss"
+        let stamp = fmt.string(from: Date())
+
+        var targets: [URL] = []
+        for dir in [FileManager.SearchPathDirectory.desktopDirectory, .downloadsDirectory, .picturesDirectory] {
+            if let u = FileManager.default.urls(for: dir, in: .userDomainMask).first { targets.append(u) }
+        }
+        let fallback = root.appendingPathComponent("exports", isDirectory: true)
+        try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
+        targets.append(fallback)
+
+        for dir in targets {
+            var dst = dir.appendingPathComponent("晾图 \(stamp).png")
+            var n = 2
+            while FileManager.default.fileExists(atPath: dst.path) {
+                dst = dir.appendingPathComponent("晾图 \(stamp) (\(n)).png")
+                n += 1
+            }
+            do {
+                try FileManager.default.copyItem(at: src, to: dst)
+                return dst
+            } catch {
+                continue
+            }
+        }
+        return nil
     }
 
     // MARK: - 删除

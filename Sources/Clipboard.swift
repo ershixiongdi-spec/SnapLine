@@ -17,7 +17,7 @@ final class ClipboardWatcher {
 
     func start() {
         guard timer == nil else { return }
-        let t = Timer(timeInterval: 0.45, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             self?.poll()
         }
         RunLoop.main.add(t, forMode: .common)
@@ -38,7 +38,7 @@ final class ClipboardWatcher {
         paused = true
         body()
         lastChangeCount = NSPasteboard.general.changeCount
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             self?.paused = false
         }
     }
@@ -50,9 +50,14 @@ final class ClipboardWatcher {
         guard count != lastChangeCount else { return }
         lastChangeCount = count
 
-        if collectImages, let img = readImage(from: pb), (img.size.width >= 8 || img.size.height >= 8) {
-            onImage?(img)
-            return
+        if collectImages {
+            let images = readImages(from: pb)
+            if !images.isEmpty {
+                for img in images where img.size.width >= 8 || img.size.height >= 8 {
+                    onImage?(img)
+                }
+                return
+            }
         }
 
         if collectTexts, let str = pb.string(forType: .string), !str.isEmpty, str.count <= 200_000 {
@@ -64,18 +69,39 @@ final class ClipboardWatcher {
         }
     }
 
-    private func readImage(from pb: NSPasteboard) -> NSImage? {
-        let types: [NSPasteboard.PasteboardType] = [.png, .tiff]
-        for t in types {
-            if let data = pb.data(forType: t), let img = NSImage(data: data) {
-                return img
+    /// 读剪贴板里的图片：先按「拷贝过来的文件」读（不管它在哪个文件夹），再退到图像数据
+    private func readImages(from pb: NSPasteboard) -> [NSImage] {
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+           !urls.isEmpty {
+            var imgs: [NSImage] = []
+            for url in urls {
+                if let img = NSImage(contentsOf: url) { imgs.append(img) }
+            }
+            if !imgs.isEmpty { return imgs }
+        }
+
+        if let list = pb.propertyList(forType: NSPasteboard.PasteboardType("NSFilenamesPboardType")) as? [String],
+           !list.isEmpty {
+            var imgs: [NSImage] = []
+            for path in list {
+                if let img = NSImage(contentsOf: URL(fileURLWithPath: path)) { imgs.append(img) }
+            }
+            if !imgs.isEmpty { return imgs }
+        }
+
+        let types: [NSPasteboard.PasteboardType] = [
+            .png, .tiff,
+            NSPasteboard.PasteboardType("public.jpeg"),
+            NSPasteboard.PasteboardType("public.heic"),
+            NSPasteboard.PasteboardType("public.heif"),
+            NSPasteboard.PasteboardType("com.compuserve.gif"),
+            NSPasteboard.PasteboardType("public.webp"),
+        ]
+        for type in types {
+            if let data = pb.data(forType: type), let img = NSImage(data: data) {
+                return [img]
             }
         }
-        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
-           let first = urls.first,
-           let img = NSImage(contentsOf: first) {
-            return img
-        }
-        return nil
+        return []
     }
 }

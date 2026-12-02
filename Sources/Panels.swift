@@ -14,7 +14,7 @@ final class BasketCell: NSButton {
         isBordered = false
         bezelStyle = .regularSquare
         title = ""
-        toolTip = "单击复制 · 右键更多操作"
+        toolTip = "单击拷贝 · 右键更多操作"
         wantsLayer = true
     }
 
@@ -91,6 +91,7 @@ final class BasketGridView: NSView {
     var onEdit: ((RopeItem) -> Void)?
     var onDelete: ((RopeItem) -> Void)?
     var onReveal: ((RopeItem) -> Void)?
+    var onDuplicate: ((RopeItem) -> Void)?
 
     private let cellSize = NSSize(width: 152, height: 134)
     private let gap: CGFloat = 12
@@ -158,10 +159,17 @@ final class BasketGridView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         guard let cell = subviews.first(where: { $0.frame.contains(p) }) as? BasketCell else { return }
         let menu = NSMenu()
-        let copy = NSMenuItem(title: "复制到剪贴板", action: #selector(copyMenu(_:)), keyEquivalent: "")
+        let copy = NSMenuItem(title: "拷贝到剪贴板", action: #selector(copyMenu(_:)), keyEquivalent: "c")
+        copy.keyEquivalentModifierMask = [.command]
         copy.representedObject = cell.item
         copy.target = self
         menu.addItem(copy)
+
+        let dup = NSMenuItem(title: "复制一份到桌面", action: #selector(duplicateMenu(_:)), keyEquivalent: "d")
+        dup.keyEquivalentModifierMask = [.command]
+        dup.representedObject = cell.item
+        dup.target = self
+        menu.addItem(dup)
 
         let pin = NSMenuItem(title: "钉在桌面", action: #selector(pinMenu(_:)), keyEquivalent: "")
         pin.representedObject = cell.item
@@ -187,6 +195,9 @@ final class BasketGridView: NSView {
 
     @objc private func copyMenu(_ sender: NSMenuItem) {
         if let item = sender.representedObject as? RopeItem { onCopy?(item) }
+    }
+    @objc private func duplicateMenu(_ sender: NSMenuItem) {
+        if let item = sender.representedObject as? RopeItem { onDuplicate?(item) }
     }
     @objc private func pinMenu(_ sender: NSMenuItem) {
         if let item = sender.representedObject as? RopeItem { onPin?(item) }
@@ -261,6 +272,7 @@ final class BasketWindowController {
 
         let grid = BasketGridView(frame: NSRect(x: 0, y: 0, width: 900, height: 540))
         grid.onCopy = { item in AppActions.shared.copy(item) }
+        grid.onDuplicate = { item in AppActions.shared.duplicate(item) }
         grid.onPin = { item in AppActions.shared.pin(item) }
         grid.onEdit = { item in EditorWindowController.shared.open(item: item) }
         scroll.documentView = grid
@@ -396,7 +408,7 @@ final class EnvelopeRow: NSView {
 
     override func rightMouseDown(with event: NSEvent) {
         let menu = NSMenu()
-        let copy = NSMenuItem(title: "复制文字", action: #selector(copyMe), keyEquivalent: "")
+        let copy = NSMenuItem(title: "拷贝文字", action: #selector(copyMe), keyEquivalent: "")
         copy.target = self
         menu.addItem(copy)
         let del = NSMenuItem(title: "删除", action: #selector(deleteMe), keyEquivalent: "")
@@ -432,7 +444,7 @@ final class EnvelopeListView: NSView {
         }
 
         if items.isEmpty {
-            let l = NSTextField(labelWithString: "还没有收集到文字。\n在托盘菜单打开「收集文字」，之后复制的内容会出现在这里，点一下即可复制回去。")
+            let l = NSTextField(labelWithString: "还没有收集到文字。\n在托盘菜单打开「收集文字」，之后拷进剪贴板的内容会出现在这里，点一下即可拷回去。")
             l.font = .systemFont(ofSize: 12)
             l.textColor = NSColor(hex: 0x8A9099)
             l.alignment = .center
@@ -541,7 +553,17 @@ final class AppActions {
         clipboard?.withPause {
             Store.copyToPasteboard(image, fileURL: Store.shared.url(for: item))
         }
-        Toast.shared.show("已复制图片")
+        Toast.shared.show("已拷贝图片")
+    }
+
+    /// 与访达的「复制」一致：生成一个新的图片文件，不写剪贴板
+    func duplicate(_ item: RopeItem) {
+        guard let url = Store.shared.duplicate(item) else {
+            Toast.shared.show("复制失败：桌面、下载、图片文件夹都没有写入权限")
+            return
+        }
+        let folder = url.deletingLastPathComponent().lastPathComponent
+        Toast.shared.show("已复制一份到「\(folder)」：\(url.lastPathComponent)")
     }
 
     func copyText(_ item: RopeItem) {
@@ -551,7 +573,7 @@ final class AppActions {
             pb.clearContents()
             pb.setString(text, forType: .string)
         }
-        Toast.shared.show("已复制文字")
+        Toast.shared.show("已拷贝文字")
     }
 
     func pin(_ item: RopeItem) { PinManager.shared.pin(item) }

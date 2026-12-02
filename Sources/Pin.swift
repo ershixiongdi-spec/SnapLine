@@ -147,7 +147,7 @@ final class PinManager {
         view.onCopy = { [weak self] in
             _ = self
             Store.copyToPasteboard(image, fileURL: Store.shared.url(for: item))
-            Toast.shared.show("已复制到剪贴板")
+            Toast.shared.show("已拷贝到剪贴板")
         }
         panel.contentView = view
 
@@ -179,7 +179,7 @@ final class PinManager {
 extension NSMenu {
     static func makePinMenu(pin: PinImageView) -> NSMenu? {
         let menu = NSMenu()
-        let copy = NSMenuItem(title: "复制到剪贴板", action: #selector(PinImageView.menuCopy), keyEquivalent: "")
+        let copy = NSMenuItem(title: "拷贝到剪贴板", action: #selector(PinImageView.menuCopy), keyEquivalent: "")
         copy.target = pin
         menu.addItem(copy)
 
